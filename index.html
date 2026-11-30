@@ -1,0 +1,582 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"></head><body><title>Révisions Brevet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE everyday, study tool for 3e pupils
+   IDEA a ring binder of revision sheets, one coloured tab per subject
+   PICTURE the open sheet itself: title, coloured boxes, quiz underneath
+   COLOUR warm paper ground, dark ink, each subject's tab colour leads its view
+   TYPE Segoe UI / system sans for everything, heavy weights for titles
+   LAYOUT dark tab rail at left on laptop, slide-in drawer on phone */
+:root{--fond:#f4f1ea;--carte:#fffdf8;--texte:#1f2733;--doux:#5d6775;--ligne:#e2ddd2;--c:#3b5bdb;--l:#e7ecff;--side:#1d2433;--sidetexte:#cfd6e4;--ok:#2b8a3e;--ko:#d9480f;color-scheme:light}
+@media (prefers-color-scheme: dark){:root:not([data-theme=light]){--fond:#14171d;--carte:#1c2029;--texte:#e4e7ec;--doux:#9aa3b2;--ligne:#2c323e;--side:#0e1015;color-scheme:dark}}
+:root[data-theme=dark]{--fond:#14171d;--carte:#1c2029;--texte:#e4e7ec;--doux:#9aa3b2;--ligne:#2c323e;--side:#0e1015;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%}
+body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:var(--fond);color:var(--texte);display:flex;font-size:16px;line-height:1.55;overflow-x:clip}
+[hidden]{display:none!important}
+
+#cote{width:255px;flex:none;background:var(--side);color:var(--sidetexte);height:100%;overflow-y:auto;padding:16px 12px calc(16px + env(safe-area-inset-bottom,0px))}
+#cote h1{font-size:19px;color:#fff;margin:2px 8px 2px;line-height:1.2}
+#jours{margin:4px 8px 14px;font-size:13px;opacity:.85}
+#jours b{color:#ffd43b;font-size:15px}
+.mat{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;padding:8px 10px;border-radius:9px;cursor:pointer;font-size:15px}
+.mat:hover{background:rgba(255,255,255,.07)}
+.mat.on{background:var(--c);color:#fff}
+.mat .pt{width:11px;height:11px;border-radius:50%;background:var(--c);flex:none}
+.mat .ic{width:16px;text-align:center;flex:none}
+.mat.on .pt{background:#fff}
+.mat .nb{margin-left:auto;font-size:12px;opacity:.65}
+.sep{height:1px;background:rgba(255,255,255,.12);margin:8px 6px}
+#prog{font-size:12.5px;margin:12px 8px 0;opacity:.85}
+.barre{height:6px;background:rgba(255,255,255,.12);border-radius:3px;margin-top:5px;overflow:hidden}
+.barre i{display:block;height:100%;background:#4ade80}
+
+#main{flex:1;height:100%;overflow-y:auto}
+#haut{position:sticky;top:0;z-index:5;background:var(--fond);padding:14px max(28px,env(safe-area-inset-right,0px)) 10px 28px;border-bottom:1px solid var(--ligne)}
+#titre{font-size:clamp(21px,3vw,26px);font-weight:800;margin:0 0 10px;color:var(--c);line-height:1.15}
+#rech{display:flex;gap:8px}
+#q{flex:1;font:inherit;font-size:16px;padding:10px 14px;border-radius:12px;border:2px solid var(--ligne);background:var(--carte);color:var(--texte);outline:none}
+#q:focus{border-color:var(--c)}
+.bt{font:inherit;border:0;border-radius:12px;padding:9px 15px;background:var(--c);color:#fff;cursor:pointer;font-weight:600;white-space:nowrap}
+.bt.sec{background:transparent;color:var(--c);border:2px solid var(--c)}
+.bt:disabled{opacity:.45;cursor:default}
+#puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+#puces:empty{display:none}
+.puce{border:1px solid var(--ligne);background:var(--carte);color:var(--texte);font:inherit;font-size:13.5px;padding:4px 11px;border-radius:99px;cursor:pointer}
+.puce.on{background:var(--c);border-color:var(--c);color:#fff}
+.puce.th{font-size:13px}
+.coupure{width:100%}
+#info{font-size:13.5px;color:var(--doux);margin-top:7px}
+#info:empty{display:none}
+#liste{padding:20px 28px 90px;max-width:1000px}
+
+.groupe{font-size:13px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--doux);margin:26px 0 10px}
+.fiche,.boite{background:var(--carte);border:1px solid var(--ligne);border-left:6px solid var(--c);border-radius:14px;padding:16px 22px 16px;margin:0 0 16px}
+.fiche .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px;color:var(--doux)}
+.tag{background:color-mix(in srgb,var(--c) 14%,transparent);color:var(--c);font-weight:700;padding:2px 9px;border-radius:99px}
+.fiche h2,.boite h2{margin:6px 0 8px;font-size:21px;line-height:1.25}
+.fiche h4,.boite h4{color:var(--c);margin:14px 0 4px;font-size:16px}
+.fiche p,.boite p{margin:6px 0}
+.fiche ul,.fiche ol,.boite ul,.boite ol{margin:6px 0;padding-left:24px}
+li{margin:3px 0}
+.tab{overflow-x:auto}
+table{border-collapse:collapse;margin:10px 0;font-size:14.5px}
+th{background:var(--c);color:#fff;padding:6px 10px;text-align:left}
+td{padding:5px 10px;border-bottom:1px solid var(--ligne)}
+pre{background:rgba(127,127,127,.12);padding:10px 14px;border-radius:8px;overflow-x:auto;font-size:14px}
+blockquote{margin:8px 0;padding:6px 14px;border-left:3px solid var(--ligne);font-style:italic}
+.retenir,.piege,.exemple,.methode,.doc{border-radius:10px;padding:10px 14px;margin:10px 0}
+.retenir{background:color-mix(in srgb,var(--c) 14%,transparent);border-left:5px solid var(--c)}
+.retenir::before{content:"À RETENIR";display:block;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--c);margin-bottom:2px}
+.piege{background:rgba(217,72,72,.08);border:1.5px dashed #d94848}
+.piege::before{content:"⚠ PIÈGE";display:block;font-size:12px;font-weight:800;letter-spacing:.08em;color:#c53030;margin-bottom:2px}
+.exemple{background:rgba(127,127,127,.09)}
+.exemple::before{content:"EXEMPLE";display:block;font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--doux);margin-bottom:2px}
+.methode{background:rgba(47,158,90,.1);border-left:5px solid #2f9e5a}
+.methode::before{content:"MÉTHODE";display:block;font-size:12px;font-weight:800;letter-spacing:.08em;color:#2f9e5a;margin-bottom:2px}
+.doc{border:1.5px solid var(--ligne);background:rgba(127,127,127,.05)}
+.hl{background:linear-gradient(transparent 55%,rgba(255,213,0,.45) 55%);font-weight:700}
+mark{background:#ffe066;color:#000;border-radius:3px;padding:0 1px}
+figure.schema{margin:10px 0 14px;padding:10px;border-radius:12px;border:1px solid var(--ligne);overflow-x:auto;text-align:center}
+figure.schema svg{max-width:100%;height:auto}
+figure.schema figcaption{font-size:13.5px;color:var(--doux);margin-top:4px}
+
+.etat{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
+.etat button{font:inherit;font-size:13.5px;border:1.5px solid var(--ligne);background:var(--carte);color:var(--texte);border-radius:99px;padding:4px 12px;cursor:pointer}
+.etat button.on.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.etat button.on.rv{background:#f08c00;border-color:#f08c00;color:#fff}
+.fiche.ok h2::after{content:" ✓";color:var(--ok)}
+.fiche.rv h2::after{content:" ★";color:#f08c00}
+
+details.quiz{margin-top:12px;border:1.5px solid var(--c);border-radius:12px;padding:0 14px}
+details.quiz>summary{cursor:pointer;font-weight:700;color:var(--c);padding:9px 0;list-style:none}
+details.quiz>summary::-webkit-details-marker{display:none}
+.qq{margin:6px 0 14px}
+.qq .enonce{font-weight:600;margin-bottom:6px}
+.opts{display:grid;gap:6px}
+.opts button{font:inherit;text-align:left;border:1.5px solid var(--ligne);background:var(--carte);color:var(--texte);border-radius:10px;padding:8px 12px;cursor:pointer}
+.opts button:hover:not(:disabled){border-color:var(--c)}
+.opts button:disabled{cursor:default}
+.opts button.bon{background:rgba(43,138,62,.16);border-color:var(--ok)}
+.opts button.faux{background:rgba(217,72,15,.16);border-color:var(--ko)}
+.expl{font-size:14.5px;margin-top:6px;padding:7px 11px;border-radius:8px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.bilan{font-weight:700;margin:4px 0 12px}
+
+.bandeau{background:var(--c);color:#fff;border-radius:16px;padding:18px 22px;margin:4px 0 18px}
+.bandeau b.gros{font-size:clamp(26px,5vw,34px);display:block;line-height:1.1}
+.bandeau p{margin:6px 0 0}
+.fait{background:var(--carte);border:1px solid var(--ligne);border-radius:12px;padding:12px 16px;margin:0 0 10px;display:flex;gap:12px}
+.fait .n{color:var(--c);font-weight:800;font-size:13px;min-width:48px}
+.fait .cat{font-size:13px;color:var(--doux);display:block;margin-top:2px}
+.fait.gros{border:2px solid var(--c);font-size:18px}
+.vide{color:var(--doux);padding:30px 0;text-align:center}
+.reglages{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:8px 0 4px}
+select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:1.5px solid var(--ligne);background:var(--carte);color:var(--texte)}
+.semaine{border:1px solid var(--ligne);border-radius:12px;background:var(--carte);margin:0 0 10px;padding:0 16px}
+.semaine>summary{cursor:pointer;padding:11px 0;font-weight:700;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.semaine .avc{margin-left:auto;font-weight:600;font-size:13.5px;color:var(--doux)}
+.semaine.cette{border:2px solid var(--c)}
+.ligne-p{display:flex;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--ligne)}
+.ligne-p .pt{width:10px;height:10px;border-radius:50%;flex:none}
+.ligne-p button.lien{font:inherit;background:none;border:0;color:var(--texte);text-align:left;cursor:pointer;padding:0;text-decoration:underline;text-decoration-color:var(--ligne);flex:1}
+.ligne-p .st{font-size:13px;white-space:nowrap}
+#sentinelle{height:40px}
+#burger{display:none}
+#voile{display:none}
+
+@media (max-width:800px){
+  body{display:block;height:auto}
+  #cote{position:fixed;top:0;bottom:0;left:-280px;z-index:20;transition:left .2s;width:270px;padding-top:calc(16px + env(safe-area-inset-top,0px))}
+  #cote.ouvert{left:0}
+  #voile.ouvert{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:15}
+  #main{height:auto;overflow:visible}
+  #haut{padding:10px max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));top:0}
+  #liste{padding:14px max(14px,env(safe-area-inset-right,0px)) 80px max(14px,env(safe-area-inset-left,0px))}
+  .fiche,.boite{padding:14px 15px}
+  #burger{display:inline-block}
+  #hasard .txt{display:none}
+}
+@media (prefers-reduced-motion: reduce){#cote{transition:none}}
+</style>
+
+<nav id="cote">
+  <h1>Révisions Brevet</h1>
+  <div id="jours"></div>
+  <div id="mats"></div>
+  <div id="prog"></div>
+</nav>
+<div id="voile"></div>
+<main id="main">
+  <div id="haut">
+    <div id="titre">Chargement…</div>
+    <div id="rech">
+      <button id="burger" class="bt" title="Menu">☰</button>
+      <input id="q" type="search" placeholder="Rechercher : classes grammaticales, Pythagore, guerre froide…" autocomplete="off">
+      <button id="hasard" class="bt">🎲<span class="txt"> Au hasard</span></button>
+    </div>
+    <div id="puces"></div>
+    <div id="info"></div>
+  </div>
+  <div id="liste"><p class="vide">Chargement des fiches…</p></div>
+  <div id="sentinelle"></div>
+</main>
+
+<script id="donnees" type="application/json"></script>
+<script>
+{
+// ---------- données ----------
+let FICHES = [], FAITS = [], SUJETS = [];
+const DATE_BREVET = new Date(2027, 5, 24);   // écrits : 24, 25 et 28 juin 2027 (BO spécial n°2 du 25/08/2026)
+
+const MATIERES = [
+  {id:'tout',     nom:'Toutes les matières', c:'#3b5bdb', l:'#e7ecff'},
+  {id:'francais', nom:'Français',            c:'#c2255c', l:'#fde8f0'},
+  {id:'maths',    nom:'Mathématiques',       c:'#1971c2', l:'#e3f0fc'},
+  {id:'histoire', nom:'Histoire',            c:'#b7791f', l:'#fbf1df'},
+  {id:'geo',      nom:'Géographie',          c:'#2b8a3e', l:'#e3f5e7'},
+  {id:'emc',      nom:'EMC',                 c:'#5f3dc4', l:'#eee8fd'},
+  {id:'svt',      nom:'SVT',                 c:'#5c940d', l:'#eef7df'},
+  {id:'physique', nom:'Physique-chimie',     c:'#e8590c', l:'#fdeee3'},
+  {id:'techno',   nom:'Technologie',         c:'#0c8599', l:'#e0f5f8'},
+];
+const VUES = [
+  {id:'culture',  nom:'Culture G',              ic:'💡', c:'#d6336c', l:'#fde7ef'},
+  {id:'revoir',   nom:'Mes fiches à revoir',    ic:'★',  c:'#f08c00', l:'#fff3dc'},
+  {id:'interro',  nom:'Interro surprise',       ic:'🎯', c:'#7048e8', l:'#efe9ff'},
+  {id:'sujets',   nom:'Sujets type brevet',     ic:'📝', c:'#364fc7', l:'#e7ecff'},
+  {id:'planning', nom:'Planning de révision',   ic:'📅', c:'#087f5b', l:'#dff6ee'},
+  {id:'oral',     nom:"L'oral du brevet",       ic:'🎤', c:'#c2255c', l:'#fde8f0'},
+];
+const SUJ_MAT = {francais:'Français', maths:'Mathématiques', hgemc:'Histoire-géo-EMC', sciences:'Sciences'};
+const NIVEAUX = ['6e','5e','4e','3e','Brevet'];
+const nomMat = Object.fromEntries(MATIERES.map(m=>[m.id,m.nom]));
+const coul = Object.fromEntries([...MATIERES,...VUES].map(m=>[m.id,m]));
+
+const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/œ/g,'oe').replace(/æ/g,'ae');
+const sansHtml = h => h.replace(/<svg[\s\S]*?<\/svg>/g,' ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+const VIDES = new Set('le la les un une des de du d l et a au aux en dans sur pour par avec est ce qui que'.split(' '));
+
+// ---------- mémoire (propre à chaque personne, dans son navigateur) ----------
+function lire(k, d){ try { return JSON.parse(localStorage.getItem(k)) || d; } catch(e){ return d; } }
+function ecrire(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }
+const ETATS = lire('rb_etats', {});        // cle fiche -> 'ok' | 'rv'
+const STATS = lire('rb_stats', {});        // cle question -> {b: bonnes, f: fausses}
+// reprise de l'ancienne version (case « Je connais »)
+const ancien = lire('revision_su', null);
+if (ancien && !lire('rb_migre', false)){ for (const k in ancien) ETATS[k] = 'ok'; ecrire('rb_etats', ETATS); ecrire('rb_migre', true); }
+const cle = f => f.matiere+'|'+f.titre;
+const cleQ = (f,i) => cle(f)+'#'+i;
+function marquer(f, e){ if (e) ETATS[cle(f)] = e; else delete ETATS[cle(f)]; ecrire('rb_etats', ETATS); }
+
+const etat = {vue:'fiches', mat:'tout', niv:'tous', theme:null, cat:null, q:'', sujMat:null};
+let resultats = [], rendus = 0, nbExacts = 0, dernierGroupe = '';
+
+// ---------- barre latérale ----------
+function barreCote(){
+  const nb = id => id==='tout' ? FICHES.length : FICHES.filter(f=>f.matiere===id).length;
+  const nbRv = FICHES.filter(f=>ETATS[cle(f)]==='rv').length;
+  const cpt = {culture:FAITS.length.toLocaleString('fr-FR'), revoir:nbRv||'', sujets:SUJETS.length||''};
+  $('#mats').innerHTML =
+    MATIERES.map(m=>`<button class="mat${etat.vue==='fiches'&&etat.mat===m.id?' on':''}" data-m="${m.id}" style="--c:${m.c}"><span class="pt"></span>${m.nom}<span class="nb">${nb(m.id)}</span></button>`).join('') +
+    '<div class="sep"></div>' +
+    VUES.map(v=>`<button class="mat${etat.vue===v.id?' on':''}" data-v="${v.id}" style="--c:${v.c}"><span class="ic">${v.ic}</span>${v.nom}<span class="nb">${cpt[v.id]??''}</span></button>`).join('');
+  const total = FICHES.length, ok = FICHES.filter(f=>ETATS[cle(f)]==='ok').length;
+  $('#prog').innerHTML = `Fiches sues : <b>${ok}</b> / ${total}<div class="barre"><i style="width:${total?ok/total*100:0}%"></i></div>`;
+  const j = Math.ceil((DATE_BREVET - new Date())/864e5);
+  $('#jours').innerHTML = j>0 ? `Brevet dans <b>${j} jours</b> (écrits les 24, 25 et 28 juin 2027)` : 'Bon courage pour le brevet !';
+}
+function couleur(id){
+  const m = coul[id] || coul.tout;
+  document.documentElement.style.setProperty('--c', m.c);
+  document.documentElement.style.setProperty('--l', m.l);
+}
+function fermerMenu(){ $('#cote').classList.remove('ouvert'); $('#voile').classList.remove('ouvert'); }
+
+// ---------- recherche ----------
+function termes(){
+  return norm(etat.q).split(/[\s'’,;.!?-]+/).filter(t=>t.length>1 && !VIDES.has(t))
+    .map(t=> t.length>4 && /[sx]$/.test(t) ? t.slice(0,-1) : t);
+}
+function chercherFiches(){
+  const ts = termes(), phrase = norm(etat.q.trim());
+  let l = FICHES.filter(f=>(etat.vue==='revoir' ? ETATS[cle(f)]==='rv' : (etat.mat==='tout'||f.matiere===etat.mat)) && (etat.niv==='tous'||f.niveau===etat.niv) && (!etat.theme||f.theme===etat.theme));
+  nbExacts = 0;
+  if (ts.length){
+    const exacts = [], lies = [];
+    for (const f of l){
+      let s = 0, tous = true, fort = 0;
+      for (const t of ts){
+        let st = 0;
+        if (f._t.includes(t)) { st += 10; fort++; }
+        if (f._m.includes(t)) { st += 6; fort++; }
+        if (f._th.includes(t)) st += 3;
+        if (f._c.includes(t)) st += 1;
+        if (!st) tous = false;
+        s += st;
+      }
+      if (phrase.length>3){ if (f._t.includes(phrase)) s += 40; else if (f._m.includes(phrase)) s += 25; else if (f._c.includes(phrase)) s += 8; }
+      if (tous) exacts.push([s,f]); else if (ts.length>1 && fort) lies.push([s,f]);
+    }
+    const tri = a => a.sort((x,y)=>y[0]-x[0]).map(x=>x[1]);
+    l = tri(exacts); nbExacts = l.length; l = l.concat(tri(lies).slice(0,40));
+  } else {
+    const mo = m => MATIERES.findIndex(x=>x.id===m);
+    l = l.slice().sort((a,b)=> mo(a.matiere)-mo(b.matiere) || NIVEAUX.indexOf(a.niveau)-NIVEAUX.indexOf(b.niveau) || a.id-b.id);
+    nbExacts = l.length;
+  }
+  resultats = l;
+}
+function surligne(html){
+  const ts = termes(); if (!ts.length) return html;
+  return html.replace(/(^|>)([^<]+)/g, (all, a, txt) => {
+    const n = norm(txt); if (n.length !== txt.length) return all;
+    const m = [];
+    for (const t of ts){ let i = 0; while ((i = n.indexOf(t, i)) !== -1){ m.push([i, i+t.length]); i += t.length; } }
+    if (!m.length) return all;
+    m.sort((x,y)=>x[0]-y[0]);
+    let out = '', p = 0;
+    for (const [d,f] of m){ if (d < p) continue; out += txt.slice(p,d)+'<mark>'+txt.slice(d,f)+'</mark>'; p = f; }
+    return a + out + txt.slice(p);
+  });
+}
+
+// ---------- fiche ----------
+function htmlFiche(f){
+  const m = coul[f.matiere] || coul.tout, e = ETATS[cle(f)];
+  const corps = surligne(f.contenu).replace(/<table/g,'<div class="tab"><table').replace(/<\/table>/g,'</table></div>');
+  const schema = f.schema ? `<figure class="schema">${f.schema.svg}<figcaption>${esc(f.schema.legende||'')}</figcaption></figure>` : '';
+  const quiz = f.quiz && f.quiz.length ? `<details class="quiz" data-quiz="${f.id}"><summary>🧠 Me tester : ${f.quiz.length} questions</summary></details>` : '';
+  return `<article class="fiche${e?' '+e:''}" id="f${f.id}" style="--c:${m.c};--l:${m.l}">
+    <div class="meta"><span class="tag">${esc(nomMat[f.matiere]||f.matiere)}</span><span class="tag">${esc(f.niveau)}</span><span>${esc(f.theme||'')}</span></div>
+    <h2>${surligne(esc(f.titre))}</h2>${schema}<div class="corps">${corps}</div>${quiz}
+    <div class="etat"><button class="ok${e==='ok'?' on':''}" data-etat="ok" data-f="${f.id}">✓ Je connais</button><button class="rv${e==='rv'?' on':''}" data-etat="rv" data-f="${f.id}">★ À revoir</button></div>
+  </article>`;
+}
+function majFiche(f){
+  const el = document.getElementById('f'+f.id); if (!el) return;
+  const e = ETATS[cle(f)];
+  el.classList.toggle('ok', e==='ok'); el.classList.toggle('rv', e==='rv');
+  el.querySelector('[data-etat=ok]').classList.toggle('on', e==='ok');
+  el.querySelector('[data-etat=rv]').classList.toggle('on', e==='rv');
+  barreCote();
+}
+
+// quiz d'une fiche : questions + réponses mélangées, réponse immédiate
+function melange(a){ const b = a.slice(); for (let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
+function htmlQuestion(f, i, num){
+  const q = f.quiz[i];
+  const ordre = melange(q.o.map((_,k)=>k));
+  return `<div class="qq" data-f="${f.id}" data-i="${i}"><div class="enonce">${num ? num+'. ' : ''}${esc(q.q)}</div>
+    <div class="opts">${ordre.map(k=>`<button data-k="${k}">${esc(q.o[k])}</button>`).join('')}</div></div>`;
+}
+function repondre(btn){
+  const box = btn.closest('.qq'), f = FICHES[+box.dataset.f], i = +box.dataset.i, q = f.quiz[i];
+  const k = +btn.dataset.k, juste = k===q.r;
+  box.querySelectorAll('button').forEach(b=>{ b.disabled = true; if (+b.dataset.k===q.r) b.classList.add('bon'); });
+  if (!juste) btn.classList.add('faux');
+  box.insertAdjacentHTML('beforeend', `<div class="expl">${juste?'✅ Bonne réponse.':'❌ Raté.'} ${esc(q.e||'')}</div>`);
+  const s = STATS[cleQ(f,i)] || {b:0,f:0}; if (juste) s.b++; else s.f++; STATS[cleQ(f,i)] = s; ecrire('rb_stats', STATS);
+  if (!juste && ETATS[cle(f)]!=='rv'){ marquer(f,'rv'); majFiche(f); }
+  return juste;
+}
+function ouvrirQuiz(d){
+  if (d.dataset.pret) return;
+  const f = FICHES[+d.dataset.quiz]; d.dataset.pret = 1;
+  d.insertAdjacentHTML('beforeend', f.quiz.map((_,i)=>htmlQuestion(f,i,i+1)).join('') + '<div class="bilan"></div>');
+}
+function bilanQuiz(d){
+  const f = FICHES[+d.dataset.quiz];
+  const faits = d.querySelectorAll('.expl').length; if (faits < f.quiz.length) return;
+  const bons = d.querySelectorAll('.opts button.faux').length;
+  const score = f.quiz.length - bons;
+  const b = d.querySelector('.bilan');
+  if (score===f.quiz.length){
+    b.innerHTML = `🎉 ${score}/${f.quiz.length} : parfait !` + (ETATS[cle(f)]!=='ok' ? ` <button class="bt" data-etat="ok" data-f="${f.id}">Marquer « Je connais »</button>` : '');
+  } else b.textContent = `${score}/${f.quiz.length}. La fiche est rangée dans « Mes fiches à revoir ».`;
+}
+
+// ---------- rendu des listes ----------
+function rendre(){
+  rendus = 0; dernierGroupe = '';
+  const L = $('#liste'), v = etat.vue;
+  couleur(v==='fiches' ? etat.mat : v);
+  $('#titre').textContent = v==='fiches' ? nomMat[etat.mat] : coul[v].nom;
+  $('#q').placeholder = v==='culture' ? 'Rechercher un fait (ex : pieuvre, Napoléon, Mars…)' : 'Rechercher : classes grammaticales, Pythagore, guerre froide…';
+  puces(); L.innerHTML = ''; $('#info').textContent = '';
+  if (v==='fiches' || v==='revoir'){
+    chercherFiches();
+    const nb = resultats.length;
+    if (v==='revoir' && !FICHES.some(f=>ETATS[cle(f)]==='rv')){
+      L.innerHTML = `<div class="bandeau" style="--c:#f08c00"><b class="gros">Aucune fiche à revoir</b><p>Clique sur « ★ À revoir » sous une fiche, ou fais une interro : chaque question ratée y range sa fiche toute seule.</p></div>`;
+      return;
+    }
+    $('#info').textContent = etat.q ? `${nbExacts} fiche(s) pour « ${etat.q} »` + (nb>nbExacts?` + ${nb-nbExacts} fiche(s) liée(s)`:'') : `${nb} fiche(s)`;
+    if (!nb) L.innerHTML = `<div class="vide">Rien trouvé.${etat.mat!=='tout'||etat.niv!=='tous'||etat.theme||v!=='fiches' ? ' <button class="puce" id="partout">Chercher dans toutes les fiches</button>' : ''}</div>`;
+  } else if (v==='culture'){
+    resultats = FAITS.filter(f=>(!etat.cat||f.cat===etat.cat) && termes().every(t=>f._t.includes(t)));
+    if (etat.q) $('#info').textContent = `${resultats.length.toLocaleString('fr-FR')} fait(s) trouvé(s)`;
+    else if (!etat.cat) L.innerHTML = `<div class="bandeau"><b class="gros">${FAITS.length.toLocaleString('fr-FR')} faits</b><p>Fun facts et choses à savoir sur la vie. Fais défiler pour en apprendre toujours plus, ou clique sur 🎲 pour un fait au hasard.</p></div>`;
+    if (!resultats.length) L.innerHTML = '<div class="vide">Aucun fait trouvé.</div>';
+  } else if (v==='interro'){ resultats = []; vueInterro(); }
+  else if (v==='sujets'){ resultats = []; vueSujets(); }
+  else if (v==='planning'){ resultats = []; vuePlanning(); }
+  else if (v==='oral'){ resultats = []; L.innerHTML = ORAL; }
+  plus();
+  $('#main').scrollTop = 0; window.scrollTo(0,0);
+}
+function plus(){
+  if (rendus >= resultats.length) return;
+  const culture = etat.vue==='culture', pas = culture ? 80 : 20;
+  const bout = resultats.slice(rendus, rendus+pas);
+  let h = '';
+  for (const x of bout){
+    if (culture){ h += `<div class="fait"><span class="n">n°${x.n}</span><div>${surligne(esc(x.t))}<span class="cat">${esc(x.cat)}</span></div></div>`; continue; }
+    if (etat.q && rendus+bout.indexOf(x)===nbExacts && nbExacts<resultats.length) h += `<div class="groupe">Fiches liées (une partie des mots)</div>`;
+    if (!etat.q){
+      const g = (etat.mat==='tout'||etat.vue==='revoir' ? nomMat[x.matiere]+' · ' : '') + (x.niveau==='Brevet'?'Méthode du brevet':x.niveau);
+      if (g!==dernierGroupe){ h += `<div class="groupe">${esc(g)}</div>`; dernierGroupe = g; }
+    }
+    h += htmlFiche(x);
+  }
+  $('#liste').insertAdjacentHTML('beforeend', h);
+  rendus += bout.length;
+}
+function puces(){
+  let h = '';
+  const v = etat.vue;
+  $('#rech').hidden = !(v==='fiches'||v==='culture'||v==='revoir');
+  if (v==='culture'){
+    const cats = [...new Set(FAITS.map(f=>f.cat))];
+    h = `<button class="puce${!etat.cat?' on':''}" data-cat="">Toutes</button>` + cats.map(c=>`<button class="puce${etat.cat===c?' on':''}" data-cat="${esc(c)}">${esc(c)} (${FAITS.filter(f=>f.cat===c).length})</button>`).join('');
+  } else if (v==='fiches'||v==='revoir'){
+    h = `<button class="puce${etat.niv==='tous'?' on':''}" data-niv="tous">Tous niveaux</button>` + NIVEAUX.map(n=>`<button class="puce${etat.niv===n?' on':''}" data-niv="${n}">${n}</button>`).join('');
+    if (v==='fiches' && etat.mat!=='tout'){
+      const ths = [...new Set(FICHES.filter(f=>f.matiere===etat.mat).map(f=>f.theme))];
+      h += '<span class="coupure"></span>' + ths.map(t=>`<button class="puce th${etat.theme===t?' on':''}" data-th="${esc(t)}">${esc(t)}</button>`).join('');
+    }
+  } else if (v==='sujets'){
+    const ms = [...new Set(SUJETS.map(s=>s.matiere))];
+    h = `<button class="puce${!etat.sujMat?' on':''}" data-sm="">Tous</button>` + ms.map(m=>`<button class="puce${etat.sujMat===m?' on':''}" data-sm="${m}">${esc(SUJ_MAT[m]||m)}</button>`).join('');
+  }
+  $('#puces').innerHTML = h;
+}
+function ouvrirFiche(id){
+  const f = FICHES[id];
+  etat.vue = 'fiches'; etat.mat = f.matiere; etat.niv = 'tous'; etat.theme = null; etat.q = ''; $('#q').value = '';
+  barreCote(); couleur(f.matiere); puces();
+  $('#titre').textContent = nomMat[f.matiere];
+  resultats = [f]; nbExacts = 1; rendus = 0; dernierGroupe = 'x'; $('#liste').innerHTML = ''; plus();
+  $('#info').textContent = 'Fiche ouverte. Clique sur la matière à gauche pour revoir toute la liste.';
+  $('#main').scrollTop = 0; window.scrollTo(0,0);
+}
+
+// ---------- interro surprise (les questions ratées reviennent plus souvent) ----------
+let IQ = null;
+function vueInterro(){
+  const L = $('#liste');
+  const total = FICHES.reduce((s,f)=>s+(f.quiz?f.quiz.length:0),0);
+  if (!total){ L.innerHTML = '<div class="vide">Les questions arrivent bientôt.</div>'; return; }
+  const opt = MATIERES.map(m=>`<option value="${m.id}">${m.nom}</option>`).join('');
+  L.innerHTML = `<div class="boite" style="--c:#7048e8"><h2>Interro surprise</h2>
+    <p>Des questions tirées au hasard dans les fiches. Celles que tu as déjà ratées reviennent plus souvent, et les fiches « à revoir » aussi.</p>
+    <div class="reglages"><select id="i-mat">${opt}</select>
+      <select id="i-niv"><option value="tous">Tous niveaux</option>${NIVEAUX.map(n=>`<option>${n}</option>`).join('')}</select>
+      <select id="i-nb"><option>10</option><option>20</option><option>40</option></select>
+      <button class="bt" id="i-go">C'est parti</button></div>
+    <p style="font-size:13.5px;color:var(--doux)">${total.toLocaleString('fr-FR')} questions en tout.</p></div><div id="i-zone"></div>`;
+  $('#i-mat').value = etat.mat;
+}
+function lancerInterro(){
+  const mat = $('#i-mat').value, niv = $('#i-niv').value, n = +$('#i-nb').value;
+  const pool = [];
+  for (const f of FICHES){
+    if (!f.quiz || (mat!=='tout' && f.matiere!==mat) || (niv!=='tous' && f.niveau!==niv)) continue;
+    f.quiz.forEach((_,i)=>{
+      const s = STATS[cleQ(f,i)] || {b:0,f:0};
+      let w = 1 + 3*s.f - 0.6*s.b; if (w < 0.25) w = 0.25;
+      if (ETATS[cle(f)]==='rv') w *= 2;
+      pool.push({f, i, w});
+    });
+  }
+  if (!pool.length){ $('#i-zone').innerHTML = '<div class="vide">Pas de question pour ce choix.</div>'; return; }
+  const tirage = [];
+  while (tirage.length < n && pool.length){
+    let r = Math.random()*pool.reduce((s,p)=>s+p.w,0), k = 0;
+    while ((r -= pool[k].w) > 0) k++;
+    tirage.push(pool.splice(k,1)[0]);
+  }
+  IQ = {q: tirage, pos: 0, bons: 0, rates: new Set()};
+  questionInterro();
+}
+function questionInterro(){
+  const z = $('#i-zone');
+  if (IQ.pos >= IQ.q.length){
+    const rates = [...IQ.rates].map(id=>FICHES[id]);
+    z.innerHTML = `<div class="bandeau" style="--c:#7048e8"><b class="gros">${IQ.bons} / ${IQ.q.length}</b><p>${IQ.bons===IQ.q.length?'Sans faute, bravo !':'Les fiches des questions ratées sont rangées dans « Mes fiches à revoir ».'}</p></div>` +
+      (rates.length ? '<div class="boite"><h4>À relire</h4>' + rates.map(f=>`<div class="ligne-p"><span class="pt" style="background:${coul[f.matiere].c}"></span><button class="lien" data-ouvre="${f.id}">${esc(f.titre)}</button></div>`).join('') + '</div>' : '') +
+      '<button class="bt" id="i-go">Nouvelle interro</button>';
+    return;
+  }
+  const {f,i} = IQ.q[IQ.pos];
+  z.innerHTML = `<div class="boite" style="--c:${coul[f.matiere].c}"><div class="meta" style="font-size:13px;color:var(--doux)">Question ${IQ.pos+1} / ${IQ.q.length} · ${esc(nomMat[f.matiere])} · ${esc(f.titre)}</div>${htmlQuestion(f,i,0)}<div id="i-suite"></div></div>`;
+}
+
+// ---------- sujets type brevet ----------
+function vueSujets(){
+  const l = SUJETS.filter(s=>!etat.sujMat||s.matiere===etat.sujMat);
+  if (!l.length){ $('#liste').innerHTML = '<div class="vide">Les sujets arrivent bientôt.</div>'; return; }
+  $('#info').textContent = `${l.length} sujet(s) d'entraînement, écrits pour s'entraîner (ce ne sont pas de vrais sujets du brevet).`;
+  $('#liste').innerHTML = l.map(s=>`<article class="boite"><div class="meta" style="font-size:13px;color:var(--doux)"><span class="tag">${esc(SUJ_MAT[s.matiere]||s.matiere)}</span> ${esc(s.duree||'')}</div>
+    <h2>${esc(s.titre)}</h2><details><summary class="bt sec" style="display:inline-block;margin:6px 0">Voir le sujet</summary><div class="corps">${s.contenu}</div>
+    <details class="quiz"><summary>✅ Voir le corrigé</summary><div class="corps">${s.corrige}</div></details></details></article>`).join('').replace(/<table/g,'<div class="tab"><table').replace(/<\/table>/g,'</table></div>');
+}
+
+// ---------- planning ----------
+function vuePlanning(){
+  const auj = new Date(); auj.setHours(0,0,0,0);
+  const lundi = new Date(auj); lundi.setDate(auj.getDate() - ((auj.getDay()+6)%7));
+  const nbSem = Math.max(1, Math.floor((DATE_BREVET - lundi)/(7*864e5)));
+  const finales = Math.min(3, nbSem);              // dernières semaines : sujets + fiches à revoir
+  const semFiches = Math.max(1, nbSem - finales);
+  // ordre : 3e et méthode d'abord, puis les rappels de 4e, 5e, 6e ; les matières alternent
+  const prio = {'3e':0,'Brevet':1,'4e':2,'5e':3,'6e':4};
+  const parMat = {};
+  for (const f of FICHES) (parMat[f.matiere] ||= []).push(f);
+  for (const m in parMat) parMat[m].sort((a,b)=>prio[a.niveau]-prio[b.niveau] || a.id-b.id);
+  const ordre = [], mats = Object.keys(parMat);
+  for (let k=0; ordre.length < FICHES.length; k++) for (const m of mats) if (parMat[m][k]) ordre.push(parMat[m][k]);
+  const parSem = Math.ceil(ordre.length / semFiches);
+  const fmt = d => d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+  let h = `<div class="bandeau" style="--c:#087f5b"><b class="gros">${nbSem} semaines avant le brevet</b><p>Environ ${parSem} fiches par semaine (${Math.ceil(parSem/5)} par jour d'école), en commençant par la 3e. Fais le quiz de chaque fiche : une fiche réussie passe en « Je connais ». Les ${finales} dernières semaines sont pour les sujets type brevet et les fiches à revoir.</p></div>`;
+  for (let s=0; s<nbSem; s++){
+    const d = new Date(lundi); d.setDate(lundi.getDate()+7*s);
+    const cette = s===0;
+    let corps, avc = '';
+    if (s < semFiches){
+      const l = ordre.slice(s*parSem, (s+1)*parSem);
+      const ok = l.filter(f=>ETATS[cle(f)]==='ok').length;
+      avc = `${ok}/${l.length} sues`;
+      corps = l.map(f=>{ const e = ETATS[cle(f)]; return `<div class="ligne-p"><span class="pt" style="background:${coul[f.matiere].c}"></span><button class="lien" data-ouvre="${f.id}">${esc(f.titre)}</button><span class="st">${esc(nomMat[f.matiere])} · ${f.niveau} ${e==='ok'?'✓':e==='rv'?'★':''}</span></div>`; }).join('');
+    } else {
+      corps = `<p>Un sujet type brevet par matière (onglet « Sujets type brevet »), puis toutes tes fiches ★ à revoir, puis une interro surprise de 40 questions par matière.</p>`;
+    }
+    h += `<details class="semaine${cette?' cette':''}"${cette?' open':''}><summary>Semaine du ${fmt(d)}${cette?' (cette semaine)':''}<span class="avc">${avc}</span></summary>${corps}</details>`;
+  }
+  $('#liste').innerHTML = h;
+}
+
+// ---------- oral ----------
+const ORAL = `<article class="boite" style="--c:#c2255c"><h2>L'oral du brevet</h2>
+<p>Il se passe au collège, en général entre avril et juin. C'est une épreuve où l'on <b>présente un projet</b> que l'on a mené, puis où l'on <b>discute avec un jury</b> de deux professeurs. Les règles exactes (date, durée, barème, possibilité de passer à deux ou trois) sont données par ton collège : vérifie-les avec tes professeurs.</p>
+<h4>Le déroulé habituel</h4>
+<ul><li><b>Exposé</b> d'environ 5 minutes (seul) : tu présentes ton sujet sans lire tes notes.</li><li><b>Entretien</b> d'environ 10 minutes : le jury te pose des questions sur ton projet et sur ce que tu en as appris.</li></ul>
+<h4>Les sujets possibles</h4>
+<p>Un projet mené en histoire des arts, dans un parcours (Avenir, citoyen, santé, éducation artistique et culturelle) ou dans un projet de classe ou interdisciplinaire.</p>
+<div class="methode"><b>Plan type pour l'exposé</b><ol><li><b>Accroche</b> : une question, une image, un chiffre.</li><li><b>Présentation du projet</b> : quoi, quand, avec qui, pourquoi.</li><li><b>Ce que tu as fait</b> : 2 ou 3 étapes précises, avec un exemple.</li><li><b>Ce que tu as appris</b> : des connaissances, mais aussi des savoir-faire (travail en groupe, organisation…).</li><li><b>Conclusion</b> : un bilan personnel et une ouverture.</li></ol></div>
+<h4>Ce que le jury regarde</h4>
+<ul><li>La <b>maîtrise de l'expression orale</b> : voix audible, débit calme, langue correcte, regard vers le jury.</li><li>La <b>maîtrise du sujet</b> : tu sais l'expliquer et le relier à tes cours.</li><li>La capacité à <b>répondre aux questions</b> et à argumenter.</li></ul>
+<h4>Questions que le jury pose souvent</h4>
+<ul><li>Pourquoi as-tu choisi ce sujet ?</li><li>Quelle a été la plus grande difficulté, et comment l'as-tu surmontée ?</li><li>Qu'est-ce que tu ferais autrement si tu recommençais ?</li><li>En quoi ce projet t'a-t-il servi, ou pourrait te servir pour ton orientation ?</li><li>Quel lien fais-tu avec ce que tu as étudié en classe ?</li></ul>
+<div class="piege"><ul><li>Lire ses fiches : garde seulement quelques mots-clés sur une carte.</li><li>Parler trop vite parce qu'on est stressé : chronomètre-toi à la maison, 5 minutes pile.</li><li>Répondre « je ne sais pas » et s'arrêter : dis ce que tu sais, même partiellement.</li><li>Un diaporama chargé de texte : une image ou un mot-clé par diapo suffit.</li></ul></div>
+<div class="retenir">Entraîne-toi <b>à voix haute</b>, devant quelqu'un, au moins 3 fois. Tiens-toi droit, dis bonjour, regarde le jury, et remercie à la fin.</div></article>`;
+
+// ---------- interactions ----------
+document.addEventListener('click', e=>{
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.m){ etat.vue='fiches'; etat.mat=b.dataset.m; etat.theme=null; etat.cat=null; barreCote(); rendre(); fermerMenu(); }
+  else if (b.dataset.v){ etat.vue=b.dataset.v; etat.theme=null; etat.cat=null; etat.q=''; $('#q').value=''; barreCote(); rendre(); fermerMenu(); }
+  else if (b.dataset.niv){ etat.niv=b.dataset.niv; rendre(); }
+  else if (b.dataset.th!==undefined){ etat.theme = etat.theme===b.dataset.th?null:b.dataset.th; rendre(); }
+  else if (b.dataset.cat!==undefined){ etat.cat=b.dataset.cat||null; rendre(); }
+  else if (b.dataset.sm!==undefined){ etat.sujMat=b.dataset.sm||null; rendre(); }
+  else if (b.dataset.etat){ const f = FICHES[+b.dataset.f]; marquer(f, ETATS[cle(f)]===b.dataset.etat ? null : b.dataset.etat); majFiche(f); if (b.classList.contains('bt')) b.remove(); }
+  else if (b.dataset.ouvre!==undefined){ ouvrirFiche(+b.dataset.ouvre); }
+  else if (b.dataset.k!==undefined && !b.disabled){
+    const juste = repondre(b), d = b.closest('details.quiz');
+    if (d) bilanQuiz(d);
+    else if (IQ){ if (juste) IQ.bons++; else IQ.rates.add(IQ.q[IQ.pos].f.id); $('#i-suite').innerHTML = `<button class="bt" id="i-next">${IQ.pos+1<IQ.q.length?'Question suivante':'Voir mon score'}</button>`; }
+  }
+  else if (b.id==='i-go'){ lancerInterro(); }
+  else if (b.id==='i-next'){ IQ.pos++; questionInterro(); $('#main').scrollTop = 0; window.scrollTo(0,0); }
+  else if (b.id==='partout'){ etat.vue='fiches'; etat.mat='tout'; etat.niv='tous'; etat.theme=null; barreCote(); rendre(); }
+  else if (b.id==='burger'){ $('#cote').classList.add('ouvert'); $('#voile').classList.add('ouvert'); }
+  else if (b.id==='hasard'){
+    if (etat.vue==='culture'){
+      const pool = etat.cat ? FAITS.filter(f=>f.cat===etat.cat) : FAITS;
+      const f = pool[Math.floor(Math.random()*pool.length)];
+      $('#liste').insertAdjacentHTML('afterbegin', `<div class="fait gros"><span class="n">n°${f.n}</span><div>${esc(f.t)}<span class="cat">${esc(f.cat)}</span></div></div>`);
+      $('#main').scrollTop = 0; window.scrollTo(0,0);
+    } else {
+      const pool = etat.vue==='revoir' ? FICHES.filter(f=>ETATS[cle(f)]==='rv') : etat.mat==='tout' ? FICHES : FICHES.filter(f=>f.matiere===etat.mat);
+      if (pool.length) ouvrirFiche(pool[Math.floor(Math.random()*pool.length)].id);
+    }
+  }
+});
+$('#voile').addEventListener('click', fermerMenu);
+document.addEventListener('toggle', e=>{ if (e.target.matches && e.target.matches('details.quiz[data-quiz]') && e.target.open) ouvrirQuiz(e.target); }, true);
+let minuterie;
+$('#q').addEventListener('input', e=>{ clearTimeout(minuterie); minuterie = setTimeout(()=>{ etat.q = e.target.value; if (etat.vue!=='culture' && etat.vue!=='revoir') etat.vue='fiches'; barreCote(); rendre(); }, 180); });
+new IntersectionObserver(en=>{ if (en[0].isIntersecting) plus(); }, {rootMargin:'1200px'}).observe($('#sentinelle'));
+$('#main').addEventListener('scroll', ()=>{ const m=$('#main'); if (m.scrollTop+m.clientHeight > m.scrollHeight-1500) plus(); });
+
+// ---------- démarrage ----------
+function demarrer(D){
+  FICHES = D.fiches; FAITS = D.faits; SUJETS = D.sujets || [];
+  FICHES.forEach((f,i)=>{ f.id = i; f._t = norm(f.titre); f._m = norm((f.mots||[]).join(' | ')); f._th = norm(f.theme||''); f._c = norm(sansHtml(f.contenu)); });
+  FAITS.forEach((f,i)=>{ f.n = i+1; f._t = norm(f.t+' '+f.cat); });
+  const P = new URLSearchParams(location.search);
+  if (P.get('m') && nomMat[P.get('m')]) etat.mat = P.get('m');
+  if (P.get('v') && coul[P.get('v')]) etat.vue = P.get('v');
+  if (P.get('q')) { etat.q = P.get('q'); $('#q').value = etat.q; }
+  barreCote(); rendre();
+}
+const brut = document.getElementById('donnees').textContent.trim();
+if (brut && brut[0]==='{') demarrer(JSON.parse(brut));
+else Promise.all(['fiches','faits','sujets'].map(n=>fetch('data/'+n+'.json').then(r=>r.ok?r.json():[]).catch(()=>[])))
+  .then(([fiches,faits,sujets])=>demarrer({fiches,faits,sujets}))
+  .catch(()=>{ $('#liste').innerHTML = '<p class="vide">Impossible de charger les fiches. Recharge la page.</p>'; });
+}
+</script>
+</body></html>
