@@ -122,6 +122,13 @@ select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:1.
 #burger{display:none}
 #voile{display:none}
 
+#accueil{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px max(16px,env(safe-area-inset-left,0px));background:radial-gradient(800px 500px at 50% 20%,rgba(168,85,247,.45),transparent 65%),rgba(6,3,11,.96)}
+#accueil .carte-a{max-width:520px;width:100%;background:rgba(26,16,44,.92);border:1px solid rgba(168,85,247,.45);border-radius:22px;padding:28px 26px 24px;text-align:center;box-shadow:0 0 60px rgba(168,85,247,.35)}
+#accueil .logo{width:72px;height:72px;margin:0 auto 12px;border-radius:18px;display:grid;place-items:center;font-size:44px;font-weight:900;color:#f0abfc;background:linear-gradient(160deg,#1a0b2e,#3b0764);box-shadow:0 0 30px rgba(168,85,247,.6)}
+#accueil h2{margin:0 0 10px;font-size:22px;color:#e9d5ff}
+#accueil p{margin:8px 0;font-size:16px;color:#ddd0f7}
+#accueil .petit{font-size:13.5px;color:#a99bc7}
+#accueil .bt{margin-top:16px;font-size:17px;padding:12px 22px;background:linear-gradient(90deg,#a855f7,#e879f9);color:#12081f;box-shadow:0 0 24px rgba(232,121,249,.45)}
 @media (max-width:800px){
   body{display:block;height:auto}
   #cote{position:fixed;top:0;bottom:0;left:-280px;z-index:20;transition:left .2s;width:270px;padding-top:calc(16px + env(safe-area-inset-top,0px))}
@@ -137,6 +144,14 @@ select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:1.
 @media (prefers-reduced-motion: reduce){#cote{transition:none}}
 </style>
 
+<div id="accueil" hidden><div class="carte-a">
+  <div class="logo">B</div>
+  <h2>⚠️ Avertissement très officiel</h2>
+  <p>Ce site a été créé par une personne de « confiance ». Oui, avec les guillemets.</p>
+  <p>Toute mauvaise note obtenue après avoir révisé ici reste à vos risques et périls. En cas de 20/20, par contre, tout le mérite revient au site.</p>
+  <p class="petit">Aucun professeur n'a été maltraité pendant la fabrication de ces fiches.</p>
+  <button class="bt" id="entrer">J'accepte les risques 😎</button>
+</div></div>
 <nav id="cote">
   <h1>Révisions Brevet</h1>
   <div id="jours"></div>
@@ -570,6 +585,9 @@ function demarrer(D){
   if (P.get('q')) { etat.q = P.get('q'); $('#q').value = etat.q; }
   barreCote(); rendre();
 }
+// message d'accueil : une fois par visite
+try { if (!sessionStorage.getItem('rb_entre')) $('#accueil').hidden = false; } catch(e){ $('#accueil').hidden = false; }
+$('#entrer').addEventListener('click', ()=>{ $('#accueil').hidden = true; try { sessionStorage.setItem('rb_entre','1'); } catch(e){} });
 const brut = document.getElementById('donnees').textContent.trim();
 if (brut && brut[0]==='{') demarrer(JSON.parse(brut));
 else Promise.all(['fiches','faits','sujets'].map(n=>fetch('data/'+n+'.json').then(r=>r.ok?r.json():[]).catch(()=>[])))
