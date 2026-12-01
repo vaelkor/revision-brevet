@@ -40,6 +40,14 @@ body{font-family:"Segoe UI",system-ui,Arial,sans-serif;background:radial-gradien
 .bt:disabled{opacity:.45;cursor:default}
 #puces{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
 #puces:empty{display:none}
+#pucesbox{position:relative}
+.pfl{display:none;position:absolute;top:6px;bottom:-3px;width:54px;border:0;font-family:inherit;font-weight:800;font-size:30px;line-height:1;color:#fff;text-shadow:0 0 10px var(--c);cursor:pointer;z-index:2;padding:0}
+.pfl.d{right:0;background:linear-gradient(90deg,transparent,#0b0614 45%);text-align:right;padding-right:6px}
+.pfl.g{left:0;background:linear-gradient(270deg,transparent,#0b0614 45%);text-align:left;padding-left:6px}
+.pfl.vu{display:block}
+.pfl i{font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--c);color:var(--sur);font-size:15px;box-shadow:0 0 14px var(--c)}
+.pfl.d.vu{animation:pousse 1.4s ease-in-out 3}
+@keyframes pousse{50%{transform:translateX(5px)}}
 .puce{border:1px solid var(--ligne);background:var(--carte);color:var(--texte);font:inherit;font-size:13.5px;padding:4px 11px;border-radius:99px;cursor:pointer}
 .puce.on{background:var(--c);border-color:var(--c);color:var(--sur);font-weight:700}
 .puce.th{font-size:13px}
@@ -178,7 +186,7 @@ select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:1.
       <input id="q" type="search" placeholder="Rechercher : classes grammaticales, Pythagore, guerre froide…" autocomplete="off">
       <button id="hasard" class="bt">🎲<span class="txt"> Au hasard</span></button>
     </div>
-    <div id="puces"></div>
+    <div id="pucesbox"><div id="puces"></div><button id="pucesg" class="pfl g" aria-label="Voir les thèmes précédents"><i>❮</i></button><button id="pucesd" class="pfl d" aria-label="Voir plus de thèmes"><i>❯</i></button></div>
     <div id="info"></div>
   </div>
   <div id="liste"><p class="vide">Chargement des fiches…</p></div>
@@ -568,12 +576,12 @@ document.addEventListener('click', e=>{
   else if (b.id==='burger'){ $('#cote').classList.add('ouvert'); $('#voile').classList.add('ouvert'); }
   else if (b.id==='hasard'){
     if (etat.vue==='culture'){
-      const pool = etat.cat ? FAITS.filter(f=>f.cat===etat.cat) : FAITS;
+      const pool = FAITS;   // toujours dans tous les faits
       const f = pool[Math.floor(Math.random()*pool.length)];
       $('#liste').insertAdjacentHTML('afterbegin', `<div class="fait gros"><span class="n">n°${f.n}</span><div>${esc(f.t)}<span class="cat">${esc(f.cat)}</span></div></div>`);
       $('#main').scrollTop = 0; window.scrollTo(0,0);
     } else {
-      const pool = etat.vue==='revoir' ? FICHES.filter(f=>ETATS[cle(f)]==='rv') : etat.mat==='tout' ? FICHES : FICHES.filter(f=>f.matiere===etat.mat);
+      const pool = etat.vue==='revoir' ? FICHES.filter(f=>ETATS[cle(f)]==='rv') : FICHES;   // toutes les matières
       if (pool.length) ouvrirFiche(pool[Math.floor(Math.random()*pool.length)].id);
     }
   }
@@ -605,6 +613,22 @@ else Promise.all(['fiches','faits','sujets'].map(n=>fetch('data/'+n+'.json').the
   .then(([fiches,faits,sujets])=>demarrer({fiches,faits,sujets}))
   .catch(()=>{ $('#liste').innerHTML = '<p class="vide">Impossible de charger les fiches. Recharge la page.</p>'; });
 }
+
+// les thèmes qui défilent sur le côté : flèches ‹ › quand il y en a d'autres à voir
+(function(){
+  const p = document.getElementById('puces'), g = document.getElementById('pucesg'), d = document.getElementById('pucesd');
+  function maj(){
+    const deborde = p.scrollWidth > p.clientWidth + 4;
+    g.classList.toggle('vu', deborde && p.scrollLeft > 4);
+    d.classList.toggle('vu', deborde && p.scrollLeft + p.clientWidth < p.scrollWidth - 4);
+  }
+  p.addEventListener('scroll', maj, {passive:true});
+  addEventListener('resize', maj);
+  new MutationObserver(()=>{ p.scrollLeft = 0; requestAnimationFrame(maj); }).observe(p, {childList:true});
+  d.onclick = () => p.scrollBy({left: p.clientWidth * .7, behavior:'smooth'});
+  g.onclick = () => p.scrollBy({left: -p.clientWidth * .7, behavior:'smooth'});
+  maj();
+})();
 
 // sur téléphone : le bandeau du haut se cache quand on descend et revient quand on remonte
 (function(){
