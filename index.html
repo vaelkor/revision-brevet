@@ -139,7 +139,12 @@ select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:1.
   #cote.ouvert{left:0}
   #voile.ouvert{display:block;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:15}
   #main{height:auto;overflow:visible}
-  #haut{padding:10px max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));top:0}
+  #haut{padding:10px max(14px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));top:0;background:#0b0614;transition:transform .25s ease;will-change:transform}
+  #haut.cache{transform:translateY(-105%)}
+  #titre{font-size:20px;margin-bottom:8px}
+  #puces{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;margin-right:calc(-1 * max(14px,env(safe-area-inset-right,0px)));padding-right:14px;padding-bottom:2px}
+  #puces::-webkit-scrollbar{display:none}
+  #puces .puce{flex:none}
   #liste{padding:14px max(14px,env(safe-area-inset-right,0px)) 80px max(14px,env(safe-area-inset-left,0px))}
   .fiche,.boite{padding:14px 15px}
   #burger{display:inline-block}
@@ -600,5 +605,22 @@ else Promise.all(['fiches','faits','sujets'].map(n=>fetch('data/'+n+'.json').the
   .then(([fiches,faits,sujets])=>demarrer({fiches,faits,sujets}))
   .catch(()=>{ $('#liste').innerHTML = '<p class="vide">Impossible de charger les fiches. Recharge la page.</p>'; });
 }
+
+// sur téléphone : le bandeau du haut se cache quand on descend et revient quand on remonte
+(function(){
+  const haut = document.getElementById('haut'), main = document.getElementById('main');
+  const mobile = matchMedia('(max-width:800px)');
+  let dernier = 0;
+  function defile(y){
+    if (!mobile.matches) { haut.classList.remove('cache'); dernier = y; return; }
+    const d = y - dernier;
+    if (y < 80 || d < -6) haut.classList.remove('cache');
+    else if (d > 6 && document.activeElement !== document.getElementById('q')) haut.classList.add('cache');
+    if (Math.abs(d) > 6) dernier = y;
+  }
+  addEventListener('scroll', () => defile(scrollY), {passive:true});
+  main && main.addEventListener('scroll', () => defile(main.scrollTop), {passive:true});
+  document.getElementById('q').addEventListener('focus', () => haut.classList.remove('cache'));
+})();
 </script>
 </body></html>
