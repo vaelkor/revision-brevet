@@ -1,7 +1,7 @@
 // Hors ligne : on essaie toujours le réseau d'abord (donc toujours la dernière version),
 // et si pas de réseau on sert la copie gardée.
 const CACHE = 'revision-brevet';
-const BASE = ['./', 'index.html', 'data/fiches.json', 'data/faits.json', 'data/sujets.json', 'manifest.webmanifest', 'icone-192.png'];
+const BASE = ['./', 'index.html', 'data/fiches.json', 'data/faits.json', 'data/sujets.json', 'data/annales.json', 'manifest.webmanifest', 'icone-192.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASE)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(self.clients.claim()); });
 self.addEventListener('fetch', e => {

@@ -95,6 +95,33 @@ figure.schema figcaption{font-size:13.5px;color:var(--doux);margin-top:4px}
 .toutsu input{width:19px;height:19px;margin:0;accent-color:var(--ok);cursor:pointer}
 .toutsu small{font-weight:400;font-size:13px;color:var(--doux)}
 
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.modes button{font:inherit;font-weight:700;border:2px solid var(--ligne);border-radius:12px;background:var(--carte);color:var(--texte);padding:10px 8px;cursor:pointer}
+.modes button small{display:block;font-weight:400;font-size:12.5px;color:var(--doux);line-height:1.3}
+.modes button.on{border-color:var(--c);background:color-mix(in srgb,var(--c) 22%,transparent)}
+.saisie{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.saisie input{flex:1 1 220px;font:inherit;font-size:17px;padding:11px 14px;border-radius:12px;border:2px solid var(--ligne);background:rgba(20,11,35,.9);color:var(--texte);outline:none}
+.saisie input:focus{border-color:var(--c)}
+.duo{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.duo button{flex:1 1 140px;font:inherit;font-weight:700;border-radius:12px;border:2px solid;padding:12px;cursor:pointer;background:transparent;color:var(--texte)}
+.duo .su{border-color:var(--ok)}.duo .su:hover{background:rgba(81,207,102,.18)}
+.duo .pas{border-color:var(--ko)}.duo .pas:hover{background:rgba(255,107,107,.18)}
+.carte{display:block;width:100%;border:0;background:none;padding:0;font:inherit;color:var(--texte);cursor:pointer;perspective:1200px;margin-top:10px}
+.carte .dedans{display:grid;transition:transform .45s;transform-style:preserve-3d}
+.carte.vue .dedans{transform:rotateY(180deg)}
+.carte .face{grid-area:1/1;min-height:230px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;padding:24px 20px;border-radius:18px;border:2px solid var(--c);background:linear-gradient(160deg,#1a0f2e,#0f081c);backface-visibility:hidden;-webkit-backface-visibility:hidden;font-size:clamp(18px,2.6vw,23px);font-weight:700;line-height:1.35}
+.carte .dos{transform:rotateY(180deg);background:linear-gradient(160deg,color-mix(in srgb,var(--c) 34%,#120a20),#0f081c)}
+.carte .face small{font-size:14px;font-weight:400;color:var(--doux)}
+.carte .dos small{color:var(--texte)}
+.annee{font-size:19px;font-weight:800;margin:24px 0 10px;color:var(--c)}
+.ann{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;background:var(--carte);border:1px solid var(--ligne);border-left:5px solid var(--c);border-radius:12px;padding:11px 15px;margin:0 0 8px}
+.ann .nom{flex:1 1 240px;font-weight:600}
+.ann .nom small{display:block;font-weight:400;font-size:13px;color:var(--doux)}
+.ann .ancien{color:#ffc078}
+.ann a{font-size:14px;font-weight:700;text-decoration:none;border-radius:10px;padding:7px 12px;border:2px solid var(--c);color:var(--c)}
+.ann a:first-of-type{background:var(--c);color:var(--sur)}
+.tag.neuf{background:rgba(81,207,102,.18);color:var(--ok)}
+
 .etat{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
 .etat button{font:inherit;font-size:13.5px;border:1.5px solid var(--ligne);background:var(--carte);color:var(--texte);border-radius:99px;padding:4px 12px;cursor:pointer}
 .etat button.on.ok{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -166,7 +193,7 @@ select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:1.
   #burger{display:inline-block}
   #hasard .txt{display:none}
 }
-@media (prefers-reduced-motion: reduce){#cote{transition:none}}
+@media (prefers-reduced-motion: reduce){#cote,.carte .dedans{transition:none}}
 </style>
 
 <div id="accueil" hidden><div class="carte-a">
@@ -205,7 +232,7 @@ select{font:inherit;font-size:15px;padding:7px 10px;border-radius:10px;border:1.
 <script>
 {
 // ---------- données ----------
-let FICHES = [], FAITS = [], SUJETS = [];
+let FICHES = [], FAITS = [], SUJETS = [], ANNALES = [];
 const DATE_BREVET = new Date(2027, 5, 24);   // écrits : 24, 25 et 28 juin 2027 (BO spécial n°2 du 25/08/2026)
 
 const MATIERES = [
@@ -251,14 +278,14 @@ const cleQ = (f,i) => cle(f)+'#'+i;
 const AVANT = lire('rb_avant', {});        // fiches cochées d'un coup : cle fiche -> état d'avant, pour pouvoir décocher
 function marquer(f, e){ if (cle(f) in AVANT){ delete AVANT[cle(f)]; ecrire('rb_avant', AVANT); } if (e) ETATS[cle(f)] = e; else delete ETATS[cle(f)]; ecrire('rb_etats', ETATS); }
 
-const etat = {vue:'fiches', mat:'tout', niv:'tous', theme:null, cat:null, q:'', sujMat:null};
+const etat = {vue:'fiches', mat:'tout', niv:'tous', theme:null, cat:null, q:'', sujMat:null, sujGenre:'officiel', sujPro:false};
 let resultats = [], rendus = 0, nbExacts = 0, dernierGroupe = '';
 
 // ---------- barre latérale ----------
 function barreCote(){
   const nb = id => id==='tout' ? FICHES.length : FICHES.filter(f=>f.matiere===id).length;
   const nbRv = FICHES.filter(f=>ETATS[cle(f)]==='rv').length;
-  const cpt = {culture:FAITS.length.toLocaleString('fr-FR'), revoir:nbRv||'', sujets:SUJETS.length||''};
+  const cpt = {culture:FAITS.length.toLocaleString('fr-FR'), revoir:nbRv||'', sujets:(SUJETS.length+ANNALES.length)||''};
   $('#mats').innerHTML =
     MATIERES.map(m=>`<button class="mat${etat.vue==='fiches'&&etat.mat===m.id?' on':''}" data-m="${m.id}" style="--c:${m.c}"><span class="pt"></span>${m.nom}<span class="nb">${nb(m.id)}</span></button>`).join('') +
     '<div class="sep"></div>' +
@@ -330,7 +357,7 @@ function htmlFiche(f){
   const schema = f.schema ? `<figure class="schema">${f.schema.svg}<figcaption>${esc(f.schema.legende||'')}</figcaption></figure>` : '';
   const quiz = f.quiz && f.quiz.length ? `<details class="quiz" data-quiz="${f.id}"><summary>🧠 Me tester : ${f.quiz.length} questions</summary></details>` : '';
   return `<article class="fiche${e?' '+e:''}" id="f${f.id}" style="--c:${m.c};--l:${m.l}">
-    <div class="meta"><span class="tag">${esc(nomMat[f.matiere]||f.matiere)}</span><span class="tag">${esc(f.niveau)}</span><span>${esc(f.theme||'')}</span></div>
+    <div class="meta"><span class="tag">${esc(nomMat[f.matiere]||f.matiere)}</span><span class="tag">${esc(f.niveau)}</span>${f.matiere==='emc' ? (f.niveau==='3e'||f.niveau==='Brevet' ? '<span class="tag neuf">Programme 2027</span>' : '<span>Vu avant la 3e : utile pour les valeurs</span>') : ''}<span>${esc(f.theme||'')}</span></div>
     <h2>${surligne(esc(f.titre))}</h2>${schema}<div class="corps">${corps}</div>${quiz}
     <div class="etat"><button class="ok${e==='ok'?' on':''}" data-etat="ok" data-f="${f.id}">✓ Je connais</button><button class="rv${e==='rv'?' on':''}" data-etat="rv" data-f="${f.id}">★ À revoir</button></div>
   </article>`;
@@ -383,9 +410,12 @@ function repondre(btn){
   box.querySelectorAll('button').forEach(b=>{ b.disabled = true; if (+b.dataset.k===q.r) b.classList.add('bon'); });
   if (!juste) btn.classList.add('faux');
   box.insertAdjacentHTML('beforeend', `<div class="expl">${juste?'✅ Bonne réponse.':'❌ Raté.'} ${esc(q.e||'')}</div>`);
+  noter(f, i, juste);
+  return juste;
+}
+function noter(f, i, juste){
   const s = STATS[cleQ(f,i)] || {b:0,f:0}; if (juste) s.b++; else s.f++; STATS[cleQ(f,i)] = s; ecrire('rb_stats', STATS);
   if (!juste && ETATS[cle(f)]!=='rv'){ marquer(f,'rv'); majFiche(f); }
-  return juste;
 }
 function ouvrirQuiz(d){
   if (d.dataset.pret) return;
@@ -464,8 +494,8 @@ function puces(){
       h += '<span class="coupure"></span>' + ths.map(t=>`<button class="puce th${etat.theme===t?' on':''}" data-th="${esc(t)}">${esc(t)}</button>`).join('');
     }
   } else if (v==='sujets'){
-    const ms = [...new Set(SUJETS.map(s=>s.matiere))];
-    h = `<button class="puce${!etat.sujMat?' on':''}" data-sm="">Tous</button>` + ms.map(m=>`<button class="puce${etat.sujMat===m?' on':''}" data-sm="${m}">${esc(SUJ_MAT[m]||m)}</button>`).join('');
+    const g = etat.sujGenre, ms = g==='maison' ? [...new Set(SUJETS.map(s=>s.matiere))] : Object.keys(SUJ_MAT).filter(m=>ANNALES.some(a=>a.genre===g && a.matiere===m));
+    h = Object.entries(GENRES).map(([k,n])=>`<button class="puce${g===k?' on':''}" data-sg="${k}">${n}</button>`).join('') + '<span class="coupure"></span>' + `<button class="puce${!etat.sujMat?' on':''}" data-sm="">Tous</button>` + ms.map(m=>`<button class="puce${etat.sujMat===m?' on':''}" data-sm="${m}">${esc(SUJ_MAT[m]||m)}</button>`).join('') + (g==='officiel' ? `<button class="puce${etat.sujPro?' on':''}" data-pro>+ série pro</button>` : '');
   }
   $('#puces').innerHTML = h;
 }
@@ -481,6 +511,35 @@ function ouvrirFiche(id){
 
 // ---------- interro surprise (les questions ratées reviennent plus souvent) ----------
 let IQ = null;
+let MODE = lire('rb_mode', 'qcm');
+const MODES = {qcm:['🔘 QCM','tu choisis'], ecrit:['✍️ Écrit','tu tapes la réponse'], cartes:['🃏 Flash cards','tu retournes la carte']};
+// sans les choix sous les yeux, certaines questions n'ont plus de sens (« laquelle de ces phrases… »)
+const BESOIN_CHOIX = /lequel|laquelle|lesquel|parmi|suivant|ci-dessous|intrus|proposition|affirmation|vrai|fausse? |correct|(quelle|quel) (phrase|égalité|écriture|exemple|liste|ordre)|(de|dans|à) ces /i;
+function jouable(q, mode){
+  if (mode==='qcm') return true;
+  const r = q.o[q.r];
+  if (BESOIN_CHOIX.test(q.q) || /^(toutes|aucun|les deux|les trois|oui|non|vrai|faux)/i.test(r)) return false;
+  return mode==='cartes' || r.length <= 32;
+}
+// l'écrit : on pardonne accents, majuscules, articles et petites fautes ; sinon l'élève compare lui-même
+const ARTICLES = /^(c est |ce sont |il y a |environ |en |au |aux |a |le |la |les |l |un |une |des |du |de |d )+/;
+function simple(s){
+  return norm(String(s)).replace(/[’']/g,' ').replace(/[−–]/g,'-').replace(/[×*]/g,'x').replace(/(\d),(?=\d)/g,'$1.').replace(/[«»"!?;:]/g,' ').replace(/\.(?=\s|$)/g,' ').replace(/\s+/g,' ').trim().replace(ARTICLES,'');
+}
+function distance(a, b){
+  let p = Array.from({length:b.length+1},(_,j)=>j);
+  for (let i=1;i<=a.length;i++){ const c=[i]; for (let j=1;j<=b.length;j++) c[j]=Math.min(p[j]+1, c[j-1]+1, p[j-1]+(a[i-1]===b[j-1]?0:1)); p=c; }
+  return p[b.length];
+}
+function memeReponse(donnee, attendue){
+  const d = simple(donnee); if (!d) return false;
+  const formes = [attendue, attendue.replace(/\s*\([^)]*\)/g,'')].map(simple).filter(Boolean);
+  return formes.some(a=>{
+    if (a.replace(/ /g,'')===d.replace(/ /g,'')) return true;
+    if (/[^a-z \-]/.test(a) || /[^a-z \-]/.test(d) || a[0]!==d[0] || a.length<6) return false;   // chiffres et formules : exact
+    return distance(a,d) <= Math.floor(a.length/7) + (a.length===6 ? 1 : 0);
+  });
+}
 function vueInterro(){
   const L = $('#liste');
   const total = FICHES.reduce((s,f)=>s+(f.quiz?f.quiz.length:0),0);
@@ -488,6 +547,7 @@ function vueInterro(){
   const opt = MATIERES.map(m=>`<option value="${m.id}">${m.nom}</option>`).join('');
   L.innerHTML = `<div class="boite" style="--c:#b197fc"><h2>Interro surprise</h2>
     <p>Des questions tirées au hasard dans les fiches. Celles que tu as déjà ratées reviennent plus souvent, et les fiches « à revoir » aussi.</p>
+    <div class="modes">${Object.entries(MODES).map(([k,[n,d]])=>`<button data-mode="${k}" class="${MODE===k?'on':''}" aria-pressed="${MODE===k}">${n}<small>${d}</small></button>`).join('')}</div>
     <div class="reglages"><select id="i-mat">${opt}</select>
       <select id="i-niv"><option value="tous">Tous niveaux</option>${NIVEAUX.map(n=>`<option>${n}</option>`).join('')}</select>
       <select id="i-nb"><option>10</option><option>20</option><option>40</option></select>
@@ -500,7 +560,8 @@ function lancerInterro(){
   const pool = [];
   for (const f of FICHES){
     if (!f.quiz || (mat!=='tout' && f.matiere!==mat) || (niv!=='tous' && f.niveau!==niv)) continue;
-    f.quiz.forEach((_,i)=>{
+    f.quiz.forEach((q,i)=>{
+      if (!jouable(q, MODE)) return;
       const s = STATS[cleQ(f,i)] || {b:0,f:0};
       let w = 1 + 3*s.f - 0.6*s.b; if (w < 0.25) w = 0.25;
       if (ETATS[cle(f)]==='rv') w *= 2;
@@ -514,7 +575,7 @@ function lancerInterro(){
     while ((r -= pool[k].w) > 0) k++;
     tirage.push(pool.splice(k,1)[0]);
   }
-  IQ = {q: tirage, pos: 0, bons: 0, rates: new Set()};
+  IQ = {q: tirage, pos: 0, bons: 0, rates: new Set(), ratesQ: [], mode: MODE};
   questionInterro();
 }
 function questionInterro(){
@@ -523,15 +584,66 @@ function questionInterro(){
     const rates = [...IQ.rates].map(id=>FICHES[id]);
     z.innerHTML = `<div class="bandeau" style="--c:#b197fc"><b class="gros">${IQ.bons} / ${IQ.q.length}</b><p>${IQ.bons===IQ.q.length?'Sans faute, bravo !':'Les fiches des questions ratées sont rangées dans « Mes fiches à revoir ».'}</p></div>` +
       (rates.length ? '<div class="boite"><h4>À relire</h4>' + rates.map(f=>`<div class="ligne-p"><span class="pt" style="background:${coul[f.matiere].c}"></span><button class="lien" data-ouvre="${f.id}">${esc(f.titre)}</button></div>`).join('') + '</div>' : '') +
-      '<button class="bt" id="i-go">Nouvelle interro</button>';
+      `<div class="saisie">${IQ.ratesQ.length ? `<button class="bt" id="i-refaire">Refaire les ${IQ.ratesQ.length} ratée(s)</button>` : ''}<button class="bt sec" id="i-go">Nouvelle interro</button></div>`;
     return;
   }
   const {f,i} = IQ.q[IQ.pos];
-  z.innerHTML = `<div class="boite" style="--c:${coul[f.matiere].c}"><div class="meta" style="font-size:13px;color:var(--doux)">Question ${IQ.pos+1} / ${IQ.q.length} · ${esc(nomMat[f.matiere])} · ${esc(f.titre)}</div>${htmlQuestion(f,i,0)}<div id="i-suite"></div></div>`;
+  z.innerHTML = `<div class="boite" style="--c:${coul[f.matiere].c}"><div class="meta" style="font-size:13px;color:var(--doux)">Question ${IQ.pos+1} / ${IQ.q.length} · ${esc(nomMat[f.matiere])} · ${IQ.mode==='qcm' ? esc(f.titre) : esc(f.niveau)}</div>${IQ.mode==='ecrit' ? htmlEcrit(f,i) : IQ.mode==='cartes' ? htmlCarte(f,i) : htmlQuestion(f,i,0)}<div id="i-suite"></div></div>`;
+  if (IQ.mode==='ecrit') $('#i-rep').focus({preventScroll:true});
+}
+function htmlEcrit(f, i){
+  return `<div class="qq"><div class="enonce">${esc(f.quiz[i].q)}</div>
+    <form class="saisie" id="i-form"><input id="i-rep" type="text" aria-label="Ta réponse" placeholder="Écris ta réponse…" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="bt" id="i-ok">Valider</button><button class="bt sec" type="button" id="i-sais-pas">Je ne sais pas</button></form></div>`;
+}
+function htmlCarte(f, i){
+  const q = f.quiz[i];
+  return `<button class="carte" id="i-carte" aria-label="Retourner la carte"><span class="dedans"><span class="face">${esc(q.q)}<small>Réponds dans ta tête, puis touche la carte</small></span><span class="face dos" aria-hidden="true">${esc(q.o[q.r])}<small>${esc(q.e||'')}</small></span></span></button>`;
+}
+const DUO = (oui, non) => `<div class="duo"><button class="pas" data-juge="0">❌ ${non}</button><button class="su" data-juge="1">✅ ${oui}</button></div>`;
+function validerEcrit(sansReponse){
+  if (!IQ || IQ.mode!=='ecrit' || !$('#i-form') || $('#i-ok').disabled) return;
+  const {f,i} = IQ.q[IQ.pos], q = f.quiz[i], rep = $('#i-rep').value.trim(), att = q.o[q.r];
+  if (!rep && !sansReponse){ $('#i-rep').focus(); return; }
+  $('#i-form').querySelectorAll('input,button').forEach(x=>{ x.disabled = true; });
+  const montre = t => $('#i-form').insertAdjacentHTML('afterend', `<div class="expl">${t}</div>`);
+  if (sansReponse){ montre(`La réponse était : <b>${esc(att)}</b>. ${esc(q.e||'')}`); fini(false); }
+  else if (memeReponse(rep, att)){ montre(`✅ Bonne réponse : <b>${esc(att)}</b>. ${esc(q.e||'')}`); fini(true); }
+  else { montre(`La réponse attendue : <b>${esc(att)}</b>. ${esc(q.e||'')}<br>Compare avec la tienne : si tu as dit la même chose autrement, c'est bon.`); $('#i-suite').innerHTML = DUO("J'avais bon", 'Raté'); }
+}
+// fin d'une question : on compte, puis on propose la suite (les cartes s'enchaînent toutes seules)
+function compter(juste){
+  const x = IQ.q[IQ.pos];
+  if (juste) IQ.bons++; else { IQ.rates.add(x.f.id); IQ.ratesQ.push(x); }
+}
+function fini(juste){
+  const x = IQ.q[IQ.pos];
+  noter(x.f, x.i, juste); compter(juste);
+  if (IQ.mode==='cartes'){ IQ.pos++; questionInterro(); return; }
+  boutonSuite();
+}
+function boutonSuite(){
+  $('#i-suite').innerHTML = `<button class="bt" id="i-next">${IQ.pos+1<IQ.q.length?'Question suivante':'Voir mon score'}</button>`;
+  if (IQ.mode==='ecrit') setTimeout(()=>{ const b = $('#i-next'); if (b) b.focus({preventScroll:true}); }, 60);
 }
 
 // ---------- sujets type brevet ----------
+const GENRES = {officiel:'📜 Vrais sujets', reference:'⭐ Modèles 2027', blanc:'📄 Brevets blancs', maison:'🏠 Faits pour ce site'};
+const COUL_SUJ = {francais:'francais', maths:'maths', hgemc:'histoire', sciences:'physique', toutes:'tout'};
+function vueAnnales(){
+  const g = etat.sujGenre, l = ANNALES.filter(a=>a.genre===g && (etat.sujPro||!a.pro) && (!etat.sujMat||a.matiere===etat.sujMat||a.matiere==='toutes'));
+  const ordre = ['francais','maths','hgemc','sciences','toutes'];
+  let h = g==='reference' ? '<div class="bandeau" style="--c:#748ffc"><b class="gros">Commence par ceux-là</b><p>Ce sont les modèles officiels du ministère pour le brevet 2027 : ils montrent exactement la nouvelle épreuve.</p></div>'
+    : '<div class="boite" style="--c:#ffa94d"><b>⚠️ Le brevet a changé.</b> En <b>EMC</b>, le programme de 3<sup>e</sup> est nouveau : dans les sujets d\'avant 2027, entraîne-toi surtout sur l\'histoire et la géographie. En maths, la partie sans calculatrice n\'existe que depuis 2026. Pour la forme exacte de l\'épreuve, regarde les « Modèles 2027 ».</div>';
+  for (const an of [...new Set(l.map(a=>a.annee))].sort((a,b)=>b-a)){
+    h += `<h2 class="annee">${g==='officiel'?'Session':'Année'} ${an}</h2>`;
+    for (const a of l.filter(a=>a.annee===an).sort((a,b)=>ordre.indexOf(a.matiere)-ordre.indexOf(b.matiere) || a.pro-b.pro))
+      h += `<div class="ann" style="--c:${coul[COUL_SUJ[a.matiere]].c}"><div class="nom">${esc(SUJ_MAT[a.matiere]||'Toutes matières')} · ${esc(a.titre)}${a.pro?' · série pro':''}<small>${esc(a.source)}${(a.matiere==='hgemc'||a.matiere==='toutes') && an<2027 ? ' · <span class="ancien">EMC : ancien programme</span>' : ''}</small></div>${a.liens.map(x=>`<a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer">${esc(x.t)} ↗</a>`).join('')}</div>`;
+  }
+  $('#info').textContent = `${l.length} sujet(s). Les liens ouvrent d'autres sites : il faut internet. « Code demandé » : le corrigé est verrouillé par le site qui l'a écrit.`;
+  $('#liste').innerHTML = h;
+}
 function vueSujets(){
+  if (etat.sujGenre!=='maison' && ANNALES.length){ vueAnnales(); return; }
   const l = SUJETS.filter(s=>!etat.sujMat||s.matiere===etat.sujMat);
   if (!l.length){ $('#liste').innerHTML = '<div class="vide">Les sujets arrivent bientôt.</div>'; return; }
   $('#info').textContent = `${l.length} sujet(s) d'entraînement, écrits pour s'entraîner (ce ne sont pas de vrais sujets du brevet).`;
@@ -603,8 +715,15 @@ document.addEventListener('click', e=>{
   else if (b.dataset.k!==undefined && !b.disabled){
     const juste = repondre(b), d = b.closest('details.quiz');
     if (d) bilanQuiz(d);
-    else if (IQ){ if (juste) IQ.bons++; else IQ.rates.add(IQ.q[IQ.pos].f.id); $('#i-suite').innerHTML = `<button class="bt" id="i-next">${IQ.pos+1<IQ.q.length?'Question suivante':'Voir mon score'}</button>`; }
+    else if (IQ){ compter(juste); boutonSuite(); }
   }
+  else if (b.dataset.mode){ MODE = b.dataset.mode; ecrire('rb_mode', MODE); document.querySelectorAll('[data-mode]').forEach(x=>{ x.classList.toggle('on', x===b); x.setAttribute('aria-pressed', x===b); }); IQ = null; $('#i-zone').innerHTML = ''; }
+  else if (b.dataset.juge!==undefined){ fini(b.dataset.juge==='1'); }
+  else if (b.id==='i-sais-pas'){ validerEcrit(true); }
+  else if (b.id==='i-carte'){ const v = b.classList.toggle('vue'); b.querySelector('.dos').setAttribute('aria-hidden', !v); if (!$('#i-suite').innerHTML) $('#i-suite').innerHTML = DUO('Je savais', 'À revoir'); }
+  else if (b.id==='i-refaire'){ IQ = {q: melange(IQ.ratesQ), pos: 0, bons: 0, rates: new Set(), ratesQ: [], mode: IQ.mode}; questionInterro(); $('#main').scrollTop = 0; window.scrollTo(0,0); }
+  else if (b.dataset.sg){ etat.sujGenre=b.dataset.sg; rendre(); }
+  else if (b.dataset.pro!==undefined){ etat.sujPro=!etat.sujPro; rendre(); }
   else if (b.id==='i-go'){ lancerInterro(); }
   else if (b.id==='i-next'){ IQ.pos++; questionInterro(); $('#main').scrollTop = 0; window.scrollTo(0,0); }
   else if (b.id==='partout'){ etat.vue='fiches'; etat.mat='tout'; etat.niv='tous'; etat.theme=null; barreCote(); rendre(); }
@@ -621,6 +740,7 @@ document.addEventListener('click', e=>{
     }
   }
 });
+document.addEventListener('submit', e=>{ if (e.target.id==='i-form'){ e.preventDefault(); validerEcrit(false); } });
 document.addEventListener('change', e=>{ const n = e.target.dataset && e.target.dataset.toutsu; if (n) cocherLot(n, e.target.checked); });
 $('#voile').addEventListener('click', fermerMenu);
 document.addEventListener('toggle', e=>{ if (e.target.matches && e.target.matches('details.quiz[data-quiz]') && e.target.open) ouvrirQuiz(e.target); }, true);
@@ -631,7 +751,7 @@ $('#main').addEventListener('scroll', ()=>{ const m=$('#main'); if (m.scrollTop+
 
 // ---------- démarrage ----------
 function demarrer(D){
-  FICHES = D.fiches; FAITS = D.faits; SUJETS = D.sujets || [];
+  FICHES = D.fiches; FAITS = D.faits; SUJETS = D.sujets || []; ANNALES = D.annales || []; if (!MODES[MODE]) MODE = 'qcm';
   FICHES.forEach((f,i)=>{ f.id = i; f._t = norm(f.titre); f._m = norm((f.mots||[]).join(' | ')); f._th = norm(f.theme||''); f._c = norm(sansHtml(f.contenu)); });
   FAITS.forEach((f,i)=>{ f.n = i+1; f._t = norm(f.t+' '+f.cat); });
   const P = new URLSearchParams(location.search);
@@ -645,8 +765,8 @@ try { if (!sessionStorage.getItem('rb_entre')) $('#accueil').hidden = false; } c
 $('#entrer').addEventListener('click', ()=>{ $('#accueil').hidden = true; try { sessionStorage.setItem('rb_entre','1'); } catch(e){} });
 const brut = document.getElementById('donnees').textContent.trim();
 if (brut && brut[0]==='{') demarrer(JSON.parse(brut));
-else Promise.all(['fiches','faits','sujets'].map(n=>fetch('data/'+n+'.json').then(r=>r.ok?r.json():[]).catch(()=>[])))
-  .then(([fiches,faits,sujets])=>demarrer({fiches,faits,sujets}))
+else Promise.all(['fiches','faits','sujets','annales'].map(n=>fetch('data/'+n+'.json').then(r=>r.ok?r.json():[]).catch(()=>[])))
+  .then(([fiches,faits,sujets,annales])=>demarrer({fiches,faits,sujets,annales}))
   .catch(()=>{ $('#liste').innerHTML = '<p class="vide">Impossible de charger les fiches. Recharge la page.</p>'; });
 }
 
