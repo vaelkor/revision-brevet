@@ -87,6 +87,14 @@ figure.schema{margin:10px 0 14px;padding:10px;border-radius:12px;border:1px soli
 figure.schema svg{max-width:100%;height:auto}
 figure.schema figcaption{font-size:13.5px;color:var(--doux);margin-top:4px}
 
+.toutsu{background:var(--carte);border:1px solid var(--ligne);border-radius:14px;padding:12px 16px 14px;margin:0 0 16px}
+.toutsu b{display:block;margin-bottom:8px}
+.toutsu .cases{display:flex;flex-wrap:wrap;gap:8px}
+.toutsu label{display:inline-flex;align-items:center;gap:8px;border:1.5px solid var(--ligne);border-radius:10px;padding:8px 12px;cursor:pointer;font-weight:600}
+.toutsu label.fait-tout{border-color:var(--ok);background:rgba(81,207,102,.14)}
+.toutsu input{width:19px;height:19px;margin:0;accent-color:var(--ok);cursor:pointer}
+.toutsu small{font-weight:400;font-size:13px;color:var(--doux)}
+
 .etat{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:10px}
 .etat button{font:inherit;font-size:13.5px;border:1.5px solid var(--ligne);background:var(--carte);color:var(--texte);border-radius:99px;padding:4px 12px;cursor:pointer}
 .etat button.on.ok{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -240,7 +248,8 @@ const ancien = lire('revision_su', null);
 if (ancien && !lire('rb_migre', false)){ for (const k in ancien) ETATS[k] = 'ok'; ecrire('rb_etats', ETATS); ecrire('rb_migre', true); }
 const cle = f => f.matiere+'|'+f.titre;
 const cleQ = (f,i) => cle(f)+'#'+i;
-function marquer(f, e){ if (e) ETATS[cle(f)] = e; else delete ETATS[cle(f)]; ecrire('rb_etats', ETATS); }
+const AVANT = lire('rb_avant', {});        // fiches cochées d'un coup : cle fiche -> état d'avant, pour pouvoir décocher
+function marquer(f, e){ if (cle(f) in AVANT){ delete AVANT[cle(f)]; ecrire('rb_avant', AVANT); } if (e) ETATS[cle(f)] = e; else delete ETATS[cle(f)]; ecrire('rb_etats', ETATS); }
 
 const etat = {vue:'fiches', mat:'tout', niv:'tous', theme:null, cat:null, q:'', sujMat:null};
 let resultats = [], rendus = 0, nbExacts = 0, dernierGroupe = '';
@@ -326,13 +335,38 @@ function htmlFiche(f){
     <div class="etat"><button class="ok${e==='ok'?' on':''}" data-etat="ok" data-f="${f.id}">✓ Je connais</button><button class="rv${e==='rv'?' on':''}" data-etat="rv" data-f="${f.id}">★ À revoir</button></div>
   </article>`;
 }
-function majFiche(f){
+function majFiche(f){ majBoutons(f); barreCote(); majToutSu(); }
+function majBoutons(f){
   const el = document.getElementById('f'+f.id); if (!el) return;
   const e = ETATS[cle(f)];
   el.classList.toggle('ok', e==='ok'); el.classList.toggle('rv', e==='rv');
   el.querySelector('[data-etat=ok]').classList.toggle('on', e==='ok');
   el.querySelector('[data-etat=rv]').classList.toggle('on', e==='rv');
-  barreCote();
+}
+
+// cocher « je connais » pour tout un niveau (ou toute la matière) d'un coup
+const lotFiches = niv => FICHES.filter(f=>(etat.mat==='tout'||f.matiere===etat.mat) && (niv==='tous'||f.niveau===niv));
+function htmlToutSu(){
+  const cases = [...NIVEAUX,'tous'].map(n=>{
+    const l = lotFiches(n); if (!l.length) return '';
+    const ok = l.filter(f=>ETATS[cle(f)]==='ok').length, plein = ok===l.length;
+    const nom = n==='tous' ? (etat.mat==='tout'?'Tout':'Toute la matière') : n==='Brevet' ? 'Méthode du brevet' : n;
+    return `<label class="${plein?'fait-tout':''}"><input type="checkbox" data-toutsu="${n}"${plein?' checked':''}>${nom} <small>${ok}/${l.length}</small></label>`;
+  }).join('');
+  return `<b>Je connais tout le niveau${etat.mat==='tout'?' (toutes les matières)':' en '+esc(nomMat[etat.mat])} :</b><div class="cases">${cases}</div>`;
+}
+function majToutSu(){ const t = $('#toutsu'); if (t) t.innerHTML = htmlToutSu(); }
+function cocherLot(niv, coche){
+  const l = lotFiches(niv);
+  if (coche){
+    for (const f of l){ const k = cle(f); if (ETATS[k]!=='ok'){ AVANT[k] = ETATS[k]||''; ETATS[k] = 'ok'; } }
+  } else {
+    // on remet chaque fiche comme avant ; celles cochées à la main restent, sauf s'il n'y a qu'elles
+    const lot = l.filter(f=>cle(f) in AVANT);
+    for (const f of lot.length ? lot : l){ const k = cle(f); if (AVANT[k]) ETATS[k] = AVANT[k]; else delete ETATS[k]; delete AVANT[k]; }
+  }
+  ecrire('rb_etats', ETATS); ecrire('rb_avant', AVANT);
+  l.forEach(majBoutons); barreCote(); majToutSu();
 }
 
 // quiz d'une fiche : questions + réponses mélangées, réponse immédiate
@@ -385,6 +419,7 @@ function rendre(){
       return;
     }
     $('#info').textContent = etat.q ? `${nbExacts} fiche(s) pour « ${etat.q} »` + (nb>nbExacts?` + ${nb-nbExacts} fiche(s) liée(s)`:'') : `${nb} fiche(s)`;
+    if (v==='fiches' && !etat.q) L.innerHTML = `<div class="toutsu" id="toutsu">${htmlToutSu()}</div>`;
     if (!nb) L.innerHTML = `<div class="vide">Rien trouvé.${etat.mat!=='tout'||etat.niv!=='tous'||etat.theme||v!=='fiches' ? ' <button class="puce" id="partout">Chercher dans toutes les fiches</button>' : ''}</div>`;
   } else if (v==='culture'){
     resultats = FAITS.filter(f=>(!etat.cat||f.cat===etat.cat) && termes().every(t=>f._t.includes(t)));
@@ -586,6 +621,7 @@ document.addEventListener('click', e=>{
     }
   }
 });
+document.addEventListener('change', e=>{ const n = e.target.dataset && e.target.dataset.toutsu; if (n) cocherLot(n, e.target.checked); });
 $('#voile').addEventListener('click', fermerMenu);
 document.addEventListener('toggle', e=>{ if (e.target.matches && e.target.matches('details.quiz[data-quiz]') && e.target.open) ouvrirQuiz(e.target); }, true);
 let minuterie;
